@@ -1,5 +1,7 @@
 import json
 from datetime import datetime, time, timezone
+from operator import itemgetter
+
 from discord.ext import tasks
 
 from Music.BlueshellBot import BlueshellBot
@@ -15,8 +17,12 @@ def is_utc_today(date: datetime) -> bool:
 
 def make_yesterday_summary(data) -> str:
     msg = "rngdle reset!\n"
-    for uid, roll in data["rolled_today"].items():
-        msg += f"<@{uid}> rolled **{roll}**\n"
+    roll_list = []
+    for uid, [roll, ep_amount] in data["rolled_today"].items():
+        roll_list.append([uid, roll, ep_amount])
+    roll_list.sort(key=itemgetter(2), reverse=True)
+    for entry in roll_list:
+        msg += f"<@{entry[0]}> rolled **{entry[1]}** ({entry[2]} EP)\n"
     return msg
 
 class RngdleCog(Cog):
@@ -72,9 +78,15 @@ class RngdleCog(Cog):
                 continue
             else:
                 output_text, date = await scrape_rngdle_today(username, user_id_str)
-                roll = output_text.split("\n")[1].replace("# ", "").replace("\n\n", "")
+                split_by_newline = output_text.split("\n")
+                roll = split_by_newline[1].replace("# ", "").replace("\n\n", "")
+                ep = split_by_newline[-1].replace(",", "").replace(" EP", "")
+                try:
+                    ep = int(ep)
+                except ValueError as e:
+                    print(f"error {e} appeared while converting {ep} to an integer")
                 if is_utc_today(date):
-                    data["rolled_today"][user_id_str] = roll
+                    data["rolled_today"][user_id_str] = (roll, ep)
                     channel = self.__bot.get_channel(1555281590211444847)
                     await channel.send(output_text)
         with open(f"Storage/rngdle.json", "w") as f:

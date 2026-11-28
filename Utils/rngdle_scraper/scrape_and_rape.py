@@ -43,7 +43,7 @@ async def scrape_rngdle_today(username: str, discord_id: int) -> tuple[str, date
         roll_link = await most_recent_roll.get_attribute("href")
 
         date_elem = most_recent_roll.locator("div.type-data.type-meta")
-        roll_date = (await date_elem.inner_text()).strip()
+        roll_date = (await date_elem.inner_text()).strip().replace(" UTC", "")
 
         complete_url = f"https://www.rngdle.com{roll_link}"
         await page.goto(complete_url, wait_until="domcontentloaded")
@@ -77,20 +77,18 @@ async def scrape_rngdle_today(username: str, discord_id: int) -> tuple[str, date
         badge_lines = []
 
         for badge in badge_elements:
-            div_class = (
-                await badge.locator("div").first.get_attribute("class")
-            ) or ""
+            div_class = await badge.locator("div").first.get_attribute("class") or ""
             colour_circle = ":white_circle:"
-            if any(
-                c in div_class
-                for c in ["bg-green-50", "dark:bg-emerald-950/40", "text-green-700"]
-            ):
+            if any(c in div_class for c in ["bg-green-50", "dark:bg-emerald-950/40", "text-green-700"]):
                 colour_circle = ":green_circle:"
-            if any(
-                c in div_class
-                for c in ["bg-blue-50", "dark:bg-blue-950/40", "text-blue-700"]
-            ):
+            if any(c in div_class for c in ["bg-blue-50", "dark:bg-blue-950/40", "text-blue-700"]):
                 colour_circle = ":blue_circle:"
+            if any(c in div_class for c in ["bg-purple-50", "dark:bg-purple-950/40", "text-purple-700"]):
+                colour_circle = ":orange_circle:"
+            if any(c in div_class for c in ["bg-orange-50", "dark:bg-orange-950/40", "text-orange-700"]):
+                colour_circle = ":orange_circle:"
+            if any(c in div_class for c in ["bg-red-50", "dark:bg-red-950/40", "text-red-700"]):
+                colour_circle = ":red_circle:"
 
             spans = await badge.locator("span").all()
             if len(spans) >= 2:
