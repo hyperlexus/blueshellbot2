@@ -178,9 +178,9 @@ class MudaeCog(Cog):
 
         current_time_str = datetime.now(ZoneInfo(current_tz)).strftime("%H:%M")
 
-        rolls_match = re.search(r'You have \*\*(\d+)\*\* rolls(?:\s*\(\+\*\*(\d+)\*\*\s*\$us\))?', content)
-        rolls = rolls_match.group(1) if rolls_match else extract(r'You have \*\*(\d+)\*\* rolls left', content)
-        us_stock = rolls_match.group(2) if rolls_match and rolls_match.lastindex >= 2 and rolls_match.group(2) else "0"
+        rolls_match = re.search(r'You have \*\*(\d+)\*\* rolls?(?:\s*\(\+\*\*(\d+)\*\*\s*\$us\))?', content)
+        rolls = rolls_match.group(1) if rolls_match else extract(r'You have \*\*(\d+)\*\* rolls? left', content)
+        us_stock = rolls_match.group(2) if rolls_match and rolls_match.group(2) else "0"
 
         rt_stock = extract(r'You have \*\*(\d+)\*\* rolls reset', content)
 
