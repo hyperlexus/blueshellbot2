@@ -536,11 +536,12 @@ class MiscSlashCog(Cog):
         except Exception as e:
             dingens = "zu faul für error handling. error ist " + str(e)
 
+        print(dingens)
         if "|" in dingens:
             value, trend = dingens.split("|")
             trend_emojis = {"1": "⬇️", "2": "↘️", "3": "➡️", "4": "↗️", "5": "⬆️"}
             output = f"BZ: {value.strip()} | {trend_emojis.get(trend.strip(), 'kp')}"
-        else: output = f"input given from maggdacyka.java was not correctly formatted: {dingens}"
+        else: output = f"input given from maggdacyka.java was not correctly formatted: `{dingens if dingens else ' '}` (if this was empty, maggdacyka.java did not return anything)"
 
         return await ctx.respond(output)
 
