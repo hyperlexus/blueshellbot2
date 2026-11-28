@@ -112,10 +112,8 @@ class MudaeCog(Cog):
         self.absolute_toggle = True
 
         self.max_power = {
-            "hyperlexus": 110,
-            "ad.infernum": 110,
+            "hyperlexus": 120,
             "alvideiectiones": 115,
-            "julisus": 100
         }
 
         self.hti = Html2Image(
