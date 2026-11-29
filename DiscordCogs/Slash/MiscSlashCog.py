@@ -2,12 +2,14 @@ import asyncio
 import json
 import math
 import os
+import random
 import time
 import urllib
 from datetime import datetime, timedelta
 
 import aiohttp
 import discord
+from Cryptodome.SelfTest.Hash.test_cSHAKE import descr
 from mpmath import mp, mpf, exp
 from Music.BlueshellBot import BlueshellBot
 from Music.BlueshellBot import blueshell_entire_bot_startup_timestamp
@@ -545,6 +547,70 @@ class MiscSlashCog(Cog):
 
         return await ctx.respond(output)
 
+    @slash_command(name="dnd_dice")
+    @option(name="dice", type=str, description="example: 1d6, 2d4, 1d20")
+    @option(name="advantage", type=str, description="whether you have advantage or disadvantage", choices=["advantage", "disadvantage", "none"], default="none")
+    @option(name="modifier", type=int, description="your modifier going into the roll (like strength +2 or sum)", min=-20, max=999, default=0)
+    @option(name="why_roll", type=str, description="what you rolled for (example: 'initiative', 'attack')", default="")
+    @option(name="secret", type=bool, description="roll in secret? (should only be used by the dm)", choices=[True, False], default=False)
+    async def dnd_dice(self, ctx: ApplicationContext, dice: str, advantage: str, modifier: int, why_roll: str, secret: bool):
+        await ctx.defer(ephemeral=secret)
+        if not any(d in dice.lower() for d in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]): return await ctx.respond(f"please include a digit in your input ({dice}).")
+        try:
+            dice.strip().lower()
+            # if user entered "20"
+            try:
+                dice_sides = int(dice)
+                dice_amount = 1
+            except: pass
+            if dice[0] == "d":
+                dice_amount = 1
+                dice_sides = int(dice.split("d")[1])
+            elif "d" in dice:
+                dice_amount, dice_sides = int(dice.split("d")[0]), int(dice.split("d")[1])
+            if dice_amount < 1:
+                return await ctx.respond("you cannot roll no dice or a negative dice. you put the int in integer.")
+            if dice_sides < 1:
+                return await ctx.respond("you cannot roll a dice with less than one side. what is blud doing.")
+            elif dice_sides == 1:
+                return await ctx.respond("the dice landed on 1. what did you think was gonna happen when you rolled a d1")
+        except Exception as e:
+            return await ctx.respond(f"failed to sanitise input `{dice}` with exception `{e}`.")
+
+        dice_result_list = []
+        for i in range(dice_amount):
+            temp_advantage_list = [random.randint(1, dice_sides), random.randint(1, dice_sides)]
+            if "advantage" in advantage:
+                dice_result_list.append(sorted(temp_advantage_list, reverse=advantage=="advantage"))
+            else:
+                dice_result_list.append(temp_advantage_list)
+
+        if len(dice_result_list) < 10:
+            message = ""
+            name = ctx.interaction.user.name
+            for idx, entry in enumerate(dice_result_list):
+                message += f"\n{name+chr(39)}{'s' if name[-1] not in ('s', 'x') else ''} d{dice_sides}{' ' + chr(34)+why_roll.strip()+chr(34) if why_roll else ''}"
+                result = entry[0]
+                if advantage != "none":
+                    message += f" ({advantage}): **{result}** | ~~{entry[1]}~~"
+                else: message += f": **{result}**"
+                if modifier != 0 and idx == 0:
+                    message += f" with modifier {'+' if modifier > 0 else ''}{modifier} => {result + modifier}"
+        else:
+            message = f"{ctx.interaction.user.name}'s {dice_amount} d{dice_sides}s:\n"
+            for idx, entry in enumerate(dice_result_list):
+                if idx != 0: message += ", "
+                result = entry[0]
+                if advantage != "none":
+                    message += f"**{result}** | ~~{entry[1]}~~"
+                else: message += f"{result:03d}"
+                if modifier != 0 and idx == 0:
+                    message += f"{'+' if modifier > 0 else ''}{modifier} => {result + modifier}"
+
+        if len(message) > 2000:
+            return await ctx.respond(f"message too long with {len(message)} characters. please chill")
+
+        return await ctx.respond(message, ephemeral=secret) if message else ctx.respond("response is empty. was input bad?", ephemeral=secret)
 
 def setup(bot):
     bot.add_cog(MiscSlashCog(bot))
